@@ -1,12 +1,19 @@
-# Workflow CI otomatis: lint-test -> build-smoke (Rikky Hidayad)
+# Workflow CI lanjutan dengan filter trigger & concurrency (Rikky Hidayad)
 name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
     branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   lint-test:
     runs-on: ubuntu-24.04
