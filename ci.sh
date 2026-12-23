@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# ci.sh - pipeline CI lokal: lint -> test -> build -> smoke (Rikky Hidayad)
-# Pemakaian:  ./ci.sh              (jalankan semua stage)
-#             ./ci.sh lint test    (jalankan stage tertentu saja)
+# ci.sh - pipeline CI lokal dengan laporan JUnit XML (Rikky Hidayad)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 IMAGE="${IMAGE:-sentra}"
@@ -15,8 +13,6 @@ laporan() {
   printf '\n===== RINGKASAN PIPELINE (%s:%s) =====\n' "$IMAGE" "$TAG"
   printf '%s\n' "${RINGKASAN[@]}"
 }
-# PENTING: setiap command di dalam stage diakhiri '|| return 1'.
-# Function ini dipanggil di dalam 'if', dan di sana set -e TIDAK berlaku.
 lint_code() {
   local skrip=(./*.sh)
   if [[ -d hooks ]]; then skrip+=(hooks/*); fi
@@ -24,10 +20,12 @@ lint_code() {
   python3 -m py_compile src/app.py || return 1
 }
 test_unit() {
+  rm -f laporan-test.xml   # jangan sampai laporan lama ikut terunggah
   [[ -d .venv ]] || python3 -m venv .venv || return 1
   .venv/bin/pip install -q -r requirements.txt \
     -r requirements-dev.txt || return 1
-  .venv/bin/python -m pytest -q tests || return 1
+  .venv/bin/python -m pytest -q --junitxml=laporan-test.xml tests \
+    || return 1
 }
 build_image() {
   docker build -q -t "$IMAGE:$TAG" . >/dev/null || return 1
